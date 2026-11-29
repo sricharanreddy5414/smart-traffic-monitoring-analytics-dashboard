@@ -1,231 +1,123 @@
 # Smart Traffic Monitoring and Analytics Dashboard
 
-Cloud-based college mini project for monitoring simulated traffic at six Bengaluru locations, calculating congestion, and showing a short-term prediction.
+College mini project. A React dashboard and a Python Azure Functions API show simulated traffic for six Bengaluru locations.
 
-Traffic data in this academic prototype is simulated. The system is designed so that real traffic sensors, CCTV systems, GPS feeds, or external traffic APIs can be integrated in future versions.
+Congestion is calculated on each response:
 
-## Project description
-
-The dashboard collects traffic readings, stores them, and turns them into analytics a viewer can understand in a few minutes. Each reading has a location, time, vehicle count, average speed, and road capacity. The backend calculates congestion from those numbers. It does not use a hardcoded congestion label.
-
-This is a course mini project. It is not a commercial product.
-
-## Problem statement
-
-Urban traffic congestion increases due to inefficient monitoring and lack of predictive analytics. This project is a cloud-hosted traffic monitoring system that collects traffic data, performs analytics, and visualizes congestion patterns using scalable cloud infrastructure.
-
-## Objectives
-
-- Monitor six Bengaluru locations with a clear traffic data model.
-- Store readings in Azure Cosmos DB when Azure is configured.
-- Expose the data through Azure Functions HTTP APIs.
-- Calculate congestion, summary analytics, and a moving-average prediction.
-- Show the results on a React dashboard.
-- Simulate a new reading during a viva or project evaluation.
-- Deploy the frontend with an Azure Storage static website and the backend with Azure Functions.
-- Keep the source in GitHub and build it with GitHub Actions.
-
-## Features
-
-- Summary cards for locations, vehicles, speed, congested locations, and average congestion.
-- Vehicle-count trend chart and average-speed chart.
-- Congestion level chart and congestion distribution.
-- Traffic table with status badges: LOW, MEDIUM, HIGH, CRITICAL.
-- Schematic Bengaluru location view.
-- Short-term prediction using a moving average.
-- Refresh Data and Simulate Traffic Update buttons.
-- Optional automatic refresh every 10 seconds.
-- Loading, empty, and error states.
-- Local JSON storage when Cosmos DB credentials are not configured yet.
-
-## Technology stack
-
-| Layer | Technology |
-| --- | --- |
-| Frontend | React, Vite, JavaScript, HTML, CSS, Recharts |
-| Backend | Python, Azure Functions |
-| Database | Azure Cosmos DB |
-| Frontend hosting | Azure Storage static website |
-| Source control | GitHub |
-| CI/CD | GitHub Actions |
-
-## System architecture
-
-```
-User
-  |
-  v
-Azure Storage Static Website
-  |
-  v
-React/Vite Dashboard
-  |
-  v
-Azure Functions
-  |
-  v
-Azure Cosmos DB
-  |
-  +--> Traffic Data
-  |
-  +--> Analytics
-  |
-  +--> Congestion Calculation
-  |
-  +--> Short-Term Prediction
-  |
-  v
-Dashboard
+```text
+congestion_percentage = (vehicle_count / road_capacity) * 100
 ```
 
-Azure Static Web Apps could not be deployed because the Azure for Students subscription restricts resource creation to regions that are not supported by Azure Static Web Apps. Therefore, Azure Storage Static Website hosting is used for the React frontend.
+The readings are simulated. This is not a live traffic network, and it is not connected to CCTV, a sensor, or a city feed.
 
-For local development, the React app calls `http://localhost:7071/api`. If Cosmos DB settings are empty, Azure Functions stores readings in a local JSON file instead. See [docs/architecture.md](docs/architecture.md).
+Portfolio: https://cloud-portfolio.apps.grok.bot/projects/smart-traffic
 
-## How it works
+## Deployment status
 
-1. Sample readings for MG Road, Silk Board, Electronic City, Whitefield, Marathahalli, and Hebbal are loaded.
-2. The API returns the latest reading for each location and the history used by the charts.
-3. Congestion percentage is `(vehicle_count / road_capacity) * 100`.
-4. Analytics summarize the latest readings.
-5. Prediction averages the recent vehicle counts at each location.
-6. Simulate Traffic Update appends one new realistic reading per location and the dashboard reloads.
+The repository documents an Azure Storage static website and an Azure Functions app. Both were checked again at 9:51 AM IST on 29 November 2026. Nothing was changed.
 
-## Traffic analytics
-
-`GET /api/traffic/analytics` calculates:
-
-- total locations
-- total vehicles
-- average speed
-- average congestion
-- number of congested locations (HIGH or CRITICAL, above 65%)
-- busiest and least busy locations
-- highest and lowest congestion locations
-
-## Predictive analytics
-
-The prediction is a moving average of the latest observations, usually five readings. It is a basic academic method, not a machine learning model.
-
-Example: vehicle counts 400, 430, 450, 470, and 460 average to 442. The API returns 442 as the predicted vehicle count.
-
-## Azure services
-
-These resources are deployed in the Azure for Students subscription, in Central India. Details and the Static Web Apps limit are in [docs/azure-deployment.md](docs/azure-deployment.md).
-
-| Resource | Name |
+| Host | Result |
 | --- | --- |
-| Resource group | `rg-smart-traffic-dashboard` |
-| Cosmos DB account | `cosmos-smart-traffic` |
-| Database | `TrafficDB` |
-| Container | `TrafficData` |
-| Partition key | `/location_id` |
-| Function App | `func-smart-traffic-dashboard` |
-| API | `https://func-smart-traffic-dashboard.azurewebsites.net/api` |
-| Frontend storage account | `stsmarttrafficweb5414` |
-| Public website | `https://stsmarttrafficweb5414.z29.web.core.windows.net/` |
-| Function App storage | `stsmarttraffic5414` |
+| `https://stsmarttrafficweb5414.z29.web.core.windows.net/` | HTTP 404, error code `WebContentNotFound` |
+| `https://func-smart-traffic-dashboard.azurewebsites.net/api/health` | HTTP 403. The page text was “Error 403 - This web app is stopped.” |
 
-`stsmarttraffic5414` exists because the Function App host requires it. The public website uses the separate account `stsmarttrafficweb5414`.
+Do not claim that the public site or the Function App is running. Local JSON storage is used when Cosmos DB credentials are empty.
 
-Azure Static Web Apps could not be deployed because the Azure for Students subscription restricts resource creation to regions that are not supported by Azure Static Web Apps. Therefore, Azure Storage Static Website hosting is used for the React frontend.
+## Locations
+
+| ID | Name | Road capacity in the source |
+| --- | --- | --- |
+| LOC001 | MG Road | 600 |
+| LOC002 | Silk Board | 720 |
+| LOC003 | Electronic City | 640 |
+| LOC004 | Whitefield | 560 |
+| LOC005 | Marathahalli | 600 |
+| LOC006 | Hebbal | 680 |
+
+Status bands in `backend/congestion.py`:
+
+| Percentage | Status |
+| --- | --- |
+| 0–40 | LOW |
+| 41–65 | MEDIUM |
+| 66–85 | HIGH |
+| 86 and above | CRITICAL |
+
+HIGH and CRITICAL, above 65 percent, count as congested.
+
+## Architecture
+
+```text
+Browser
+  → React dashboard
+  → Azure Functions, anonymous HTTP
+  → Azure Cosmos DB, or a local JSON file when credentials are empty
+```
+
+Azure Static Web Apps was not available in the student subscription regions used for this project, so the notes use an Azure Storage static website instead. The API reads the container with `read_all_items()`. That is acceptable for this small simulated set.
+
+## Prediction
+
+`backend/prediction.py` uses a moving average of the last five vehicle counts for a location. It is not a machine-learning model. Example from that file: counts 400, 430, 450, 470, and 460 predict 442.
+
+## Technology
+
+| Piece | Role |
+| --- | --- |
+| React, Vite, Recharts | Dashboard |
+| Python, Azure Functions | HTTP API |
+| Azure Cosmos DB | Configured store. Empty credentials use the local JSON file |
+| Azure Storage | Documented static website host |
+| GitHub Actions | Tests and frontend build. Deploy jobs stay off unless enabled |
 
 ## Project structure
 
-```
+```text
 smart-traffic-monitoring-analytics-dashboard/
-├── frontend/          React dashboard
-├── backend/           Azure Functions API
-├── data/              Simulated sample readings
-├── docs/              Architecture, API, deployment, viva, and report
-├── .github/workflows/ GitHub Actions build and deploy
-├── README.md
-└── LICENSE
+├── frontend/              React dashboard
+├── backend/               Azure Functions API and unit tests
+├── data/                  Simulated sample readings
+├── docs/                  Architecture, API, testing, and deployment notes
+└── .github/workflows/     Build, and deploy only when explicitly enabled
 ```
 
-## Local setup
+## Setup
 
 Frontend:
 
-```powershell
+```bash
 cd frontend
-copy .env.example .env
+cp .env.example .env
 npm install
 npm run dev
 ```
 
-Backend, from a second terminal:
+Backend, in a second terminal:
 
-```powershell
+```bash
 cd backend
-copy local.settings.json.example local.settings.json
+cp local.settings.json.example local.settings.json
 python -m pip install -r requirements.txt
 func start
 ```
 
-The dashboard uses `VITE_API_BASE_URL`. If that variable is missing, it calls `http://localhost:7071/api`.
-
-`func start` needs [Azure Functions Core Tools](https://learn.microsoft.com/azure/azure-functions/functions-run-local). Leave `COSMOS_ENDPOINT` and `COSMOS_KEY` empty to use the local JSON store. The API still performs the real congestion, analytics, prediction, and simulation logic.
-
-Python 3.11 is the recommended Function App runtime. The calculation code also runs on newer Python versions for unit tests.
-
-Backend checks:
-
-```powershell
-cd backend
-python generate_sample_data.py
-python -m unittest discover -s tests -v
-```
-
-## Azure setup
-
-Deployment requires your own Azure subscription. The steps are in [docs/azure-deployment.md](docs/azure-deployment.md). Do not paste keys into chat or commit them.
-
-After the demo, delete the resource group `rg-smart-traffic-dashboard` if you no longer need it. Cosmos DB, Functions, and the storage accounts can create charges. Do not assume every service stays free.
-
-## GitHub setup
-
-```powershell
-git branch -M main
-gh repo create smart-traffic-monitoring-analytics-dashboard --public --source=. --remote=origin
-git push -u origin main
-```
-
-If GitHub CLI is not signed in, create an empty repository named `smart-traffic-monitoring-analytics-dashboard` on GitHub and then run:
-
-```powershell
-git remote add origin https://github.com/<your-username>/smart-traffic-monitoring-analytics-dashboard.git
-git push -u origin main
-```
+`func start` needs Azure Functions Core Tools. The local API address in `backend/function_app.py` is `http://localhost:7071/api`. Leave `COSMOS_ENDPOINT` and `COSMOS_KEY` empty to use the local JSON file. If `VITE_API_BASE_URL` is missing, `frontend/src/services/api.js` calls `http://localhost:7071/api`.
 
 ## Environment variables
 
-Backend, in `backend/local.settings.json` locally and in the Function App configuration on Azure:
+Names only. Do not commit values.
 
 | Name | Purpose |
 | --- | --- |
-| `COSMOS_ENDPOINT` | Cosmos DB account URI |
-| `COSMOS_KEY` | Cosmos DB primary key |
-| `COSMOS_DATABASE` | Database name, default `TrafficDB` |
-| `COSMOS_CONTAINER` | Container name, default `TrafficData` |
-
-Frontend:
-
-| Name | Purpose |
-| --- | --- |
+| `COSMOS_ENDPOINT` | Cosmos DB account URI. Leave empty for the local JSON file |
+| `COSMOS_KEY` | Cosmos DB key. Leave empty for the local JSON file |
+| `COSMOS_DATABASE` | Database name. The example default is `TrafficDB` |
+| `COSMOS_CONTAINER` | Container name. The example default is `TrafficData` |
+| `FUNCTIONS_WORKER_RUNTIME` | Set to `python` in the local settings example |
+| `AzureWebJobsStorage` | Local Functions storage setting. Use the example value for local development |
 | `VITE_API_BASE_URL` | Functions base URL, including `/api` |
 
-GitHub Actions secrets, stored in the repository settings and not in files:
-
-| Name | Purpose |
-| --- | --- |
-| `AZURE_FUNCTIONAPP_NAME` | Function App name |
-| `AZURE_FUNCTIONAPP_PUBLISH_PROFILE` | Function App publish profile |
-| `AZURE_STORAGE_ACCOUNT` | Frontend storage account name |
-| `AZURE_STORAGE_KEY` | Key used only to upload the static website |
-| `VITE_API_BASE_URL` | Public Functions URL used while building the frontend |
-
-These GitHub Actions secrets are stored for this repository. Their values are not in the source:
+GitHub Actions secret names used by `.github/workflows/azure-deploy.yml`, with no values in the source:
 
 - `AZURE_FUNCTIONAPP_NAME`
 - `AZURE_FUNCTIONAPP_PUBLISH_PROFILE`
@@ -233,72 +125,57 @@ These GitHub Actions secrets are stored for this repository. Their values are no
 - `AZURE_STORAGE_KEY`
 - `VITE_API_BASE_URL`
 
-Leave the repository variable `DEPLOY_TO_AZURE` unset. The workflow still runs tests and the frontend build. It skips both deploy jobs until that variable is `true`. The frontend job uploads `frontend/dist` to the `$web` container. The Functions job can replace the working API package, so turn the variable on only when that redeploy is intended.
+The deploy jobs run only when the repository variable `DEPLOY_TO_AZURE` is `true` on a push to `main`. Leave that variable unset. The workflow can still run tests and the frontend build.
 
-## API endpoints
+## API reference
 
-| Method | URL | Purpose |
+`backend/function_app.py` registers anonymous HTTP routes. The Functions host prefixes them with `/api`.
+
+| Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/traffic` | Latest readings and history |
-| GET | `/api/traffic/{location_id}` | One location |
-| GET | `/api/traffic/analytics` | Summary analytics |
-| GET | `/api/traffic/prediction` | Moving-average prediction |
-| POST | `/api/traffic/simulate` | Append a simulated update |
 | GET | `/api/health` | API and storage check |
+| GET | `/api/traffic` | Latest readings and history |
+| GET | `/api/traffic/analytics` | Summary analytics |
+| GET | `/api/traffic/prediction` | Moving-average prediction. Optional `location_id` query |
+| POST | `/api/traffic/simulate` | Append a simulated update |
+| GET | `/api/traffic/{location_id}` | One location |
 
-Details and examples are in [docs/api-documentation.md](docs/api-documentation.md).
+Examples are in [docs/api-documentation.md](docs/api-documentation.md).
 
-## Testing
-
-Test cases for the dashboard, APIs, congestion, simulation, prediction, and error handling are in [docs/testing.md](docs/testing.md).
-
-## Professor demo flow
+## Local demonstration
 
 1. Open the dashboard.
-2. Show the six locations: MG Road, Silk Board, Electronic City, Whitefield, Marathahalli, and Hebbal.
-3. Explain vehicle count, average speed, and road capacity in the table.
-4. Explain congestion percentage as vehicles divided by road capacity.
-5. Click **Simulate Traffic Update**.
-6. Show the vehicle counts, charts, and status badges change.
-7. Show the analytics cards, including the busiest and highest-congestion locations.
-8. Show **Short-Term Traffic Prediction** and say the method is a moving average.
-9. Explain the path: browser, Azure Storage static website, React dashboard, Azure Functions, Azure Cosmos DB.
-10. Open the GitHub repository and, after deployment, the Azure resource group.
+2. Show MG Road, Silk Board, Electronic City, Whitefield, Marathahalli, and Hebbal.
+3. Explain vehicle count, average speed, and road capacity.
+4. Explain congestion as vehicles divided by road capacity, then the LOW, MEDIUM, HIGH, and CRITICAL bands.
+5. Click Simulate Traffic Update and show the charts change.
+6. Say the prediction is a five-reading moving average and that every reading is simulated.
 
-Say clearly that the readings are simulated for the academic demo.
+## Testing and validation
 
-## Limitations
+```bash
+cd backend
+python -m unittest discover -s tests -v
+```
 
-- Readings are simulated. There is no CCTV, sensor, or live traffic-provider connection.
-- Prediction is a moving average, not machine learning.
-- The API reads the whole Cosmos container. That is acceptable for this small dataset.
-- Authentication is intentionally simple. The college demo uses anonymous HTTP functions.
-- The public dashboard is an Azure Storage static website. Azure Static Web Apps could not be deployed because the Azure for Students subscription restricts resource creation to regions that are not supported by Azure Static Web Apps.
-
-## Future enhancements
-
-These are ideas only. They are not implemented.
-
-- Real IoT traffic sensors
-- CCTV computer vision and vehicle detection
-- GPS data and external traffic APIs
-- Machine learning forecasts
-- Traffic signal optimization
-- Accident detection
-- Route recommendations
-- A mobile application
-- Real-time alerts
-
-## Conclusion
-
-The project shows a complete academic path from simulated traffic readings to cloud storage, an HTTP API, congestion analytics, a simple prediction, and a dashboard. It is small enough to explain in a viva and structured so Azure and GitHub can host it.
+This README does not add a new test run. The sample generator is `backend/generate_sample_data.py`.
 
 ## Documentation
 
 - [Architecture](docs/architecture.md)
-- [Implementation](docs/implementation.md)
 - [API](docs/api-documentation.md)
-- [Azure deployment](docs/azure-deployment.md)
 - [Testing](docs/testing.md)
-- [Viva preparation](docs/viva-preparation.md)
+- [Azure deployment](docs/azure-deployment.md)
+- [Implementation](docs/implementation.md)
 - [Project report](docs/project-report.md)
+- [Viva preparation](docs/viva-preparation.md)
+
+## Limitations
+
+- Every traffic reading shipped with the project is simulated.
+- The short-term prediction is a moving average, not a machine-learning model.
+- The public hosts checked at 9:51 AM IST on 29 November 2026 were not serving the site.
+- The API reads the whole container. That fits this small dataset only.
+- HTTP functions are anonymous. Do not paste Cosmos keys or storage keys into the repository.
+
+Ideas such as live sensors, computer vision, and machine-learning forecasts are not implemented.
